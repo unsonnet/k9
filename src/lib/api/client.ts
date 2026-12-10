@@ -49,7 +49,8 @@ export class ApiClient {
         }
 
         if (!response.ok) {
-          const errorMessage = (body as { message?: string })?.message || 
+          const errorMessage = (body as { error?: string; message?: string })?.error ||
+                             (body as { message?: string })?.message ||
                              `HTTP ${response.status}: ${response.statusText}`;
           
           // For authentication errors, provide specific error message

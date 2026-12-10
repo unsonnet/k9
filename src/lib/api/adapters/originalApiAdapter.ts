@@ -83,7 +83,12 @@ interface OriginalApiSearchResult {
     store: string;
     name: string;
     url: string;
+    kind: string;
     material: string;
+    look: string;
+    texture: string;
+    finish: string;
+    edge: string;
     length: number | null;
     width: number | null;
     thickness: number | null;
@@ -122,7 +127,12 @@ interface OriginalApiFavoriteProduct {
     store: string;
     name: string;
     url: string;
+    kind: string;
     material: string;
+    look: string;
+    texture: string;
+    finish: string;
+    edge: string;
     length: number | null;
     width: number | null;
     thickness: number | null;
@@ -209,7 +219,9 @@ function transformProductToOriginalFormat(product: Product): OriginalApiMaterial
   
   const materialData: OriginalApiMaterial = {
     type: (product.category.type || 'tile').toLowerCase(),
-    material: (product.category.material || 'ceramic').toLowerCase(),
+    // No material means "Any" - leave empty rather than defaulting to ceramic, which
+    // would corrupt the backend's type/material match encoding for non-tile types.
+    material: (product.category.material || '').toLowerCase(),
     length: convertedDimensions.length || 12, // fallback to 12 inches if not provided
     width: convertedDimensions.width || 6,    // fallback to 6 inches if not provided
     thickness: convertedDimensions.thickness || null,
@@ -316,10 +328,14 @@ function transformSearchResultToFullProduct(result: OriginalApiSearchResult): Pr
     brand: result.description?.store || 'Unknown',
     model: result.description?.name || `Material ${result.id}`,
     images: productImages,
-    category: {
-      type: 'Tile', // Default type, capitalized
-      material: capitalize(result.description?.material || 'ceramic'),
-    },
+    category: result.description ? {
+      type: capitalize(result.description.kind),
+      material: capitalize(result.description.material),
+      look: capitalize(result.description.look),
+      texture: capitalize(result.description.texture),
+      finish: capitalize(result.description.finish),
+      edge: capitalize(result.description.edge),
+    } : { type: 'Tile', material: 'Ceramic' },
     formats: [{
       length: dimensions.length,
       width: dimensions.width,
@@ -392,8 +408,12 @@ function transformFavoriteToProduct(favorite: OriginalApiFavoriteProduct): Produ
     model: favorite.description.name || `Material ${favorite.id}`,
     images: productImages,
     category: {
-      type: 'Tile', // Default type, capitalized
+      type: capitalize(favorite.description.kind),
       material: capitalize(favorite.description.material),
+      look: capitalize(favorite.description.look),
+      texture: capitalize(favorite.description.texture),
+      finish: capitalize(favorite.description.finish),
+      edge: capitalize(favorite.description.edge),
     },
     formats: [{
       length: dimensions.length,

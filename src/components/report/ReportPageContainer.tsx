@@ -9,6 +9,7 @@ import {
 } from "@/components/report";
 import { ProductComparisonContainer } from "@/components/product/ProductComparisonContainer";
 import { useReportData } from "./useReportData";
+import { AddMatch } from "./AddMatch";
 
 interface ReportPageContainerProps {
   reportId: string;
@@ -92,6 +93,7 @@ export function ReportPageContainer({ reportId }: ReportPageContainerProps) {
           <div className="report-form">
               {/* Image Gallery */}
               <ImageGallery images={report.reference.images} />
+              <AddMatch key={activeReportId} reportId={activeReportId} />
               
             <div className="report-form__body">
               {/* Search Filters */}

@@ -4,11 +4,7 @@ import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { FileText } from 'lucide-react';
 import type { FormEvent } from 'react';
-
-type FlooringOption = {
-  value: string;
-  materials: string[];
-};
+import { CATEGORY_OPTIONS, FLOORING_OPTIONS } from '@/lib/productCategories';
 
 type NewReportFormProps = {
   // onSubmit now receives the form state plus an `author` string (user id)
@@ -35,15 +31,6 @@ type NewReportFormState = {
   thickness: string;
   units: 'relative' | 'absolute';
 };
-
-const FLOORING_OPTIONS: FlooringOption[] = [
-  { value: 'Any', materials: [] },
-  { value: 'Tile', materials: ['Ceramic', 'Porcelain', 'Stone', 'Mosaic'] },
-  { value: 'Wood', materials: ['Oak', 'Maple', 'Walnut', 'Bamboo'] },
-  { value: 'Vinyl', materials: ['Luxury Vinyl', 'Sheet Vinyl', 'Rigid Core'] },
-  { value: 'Laminate', materials: ['High Gloss', 'Textured', 'Water Resistant'] },
-  { value: 'Carpet', materials: ['Nylon', 'Polyester', 'Wool'] },
-];
 
 const INITIAL_FORM_STATE: NewReportFormState = {
   reportName: '',
@@ -344,8 +331,9 @@ export function NewReportForm({ onSubmit, onDimensionsChange, onDimensionsValues
                 className="form-control select-control"
               >
                 <option value="Any">Any</option>
-                <option value="antiqued">Antiqued</option>
-                <option value="rustic">Rustic</option>
+                {CATEGORY_OPTIONS.look.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
 
@@ -360,9 +348,9 @@ export function NewReportForm({ onSubmit, onDimensionsChange, onDimensionsValues
                 className="form-control select-control"
               >
                 <option value="Any">Any</option>
-                <option value="hand-scraped">Hand-scraped</option>
-                <option value="sanded">Sanded</option>
-                <option value="textured">Textured</option>
+                {CATEGORY_OPTIONS.texture.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
 
@@ -377,12 +365,9 @@ export function NewReportForm({ onSubmit, onDimensionsChange, onDimensionsValues
                 className="form-control select-control"
               >
                 <option value="Any">Any</option>
-                <option value="glossy">Glossy</option>
-                <option value="honed">Honed</option>
-                <option value="matte">Matte</option>
-                <option value="natural">Natural</option>
-                <option value="polished">Polished</option>
-                <option value="satin">Satin</option>
+                {CATEGORY_OPTIONS.finish.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
 
@@ -397,9 +382,9 @@ export function NewReportForm({ onSubmit, onDimensionsChange, onDimensionsValues
                 className="form-control select-control"
               >
                 <option value="Any">Any</option>
-                <option value="beveled">Beveled</option>
-                <option value="chiseled">Chiseled</option>
-                <option value="rectified">Rectified</option>
+                {CATEGORY_OPTIONS.edge.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
           </div>
