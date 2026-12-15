@@ -1,9 +1,13 @@
-from .dynamodb import Address, Company, Coordinates, Industry, Location
+from .database import CompanyDB, EmployeeDB, LocationDB
+from .types import Address, Coordinates, EmailStr, Industry, PhoneNumber
 
 __all__ = [
     "Address",
-    "Company",
+    "CompanyDB",
     "Coordinates",
+    "EmailStr",
+    "EmployeeDB",
     "Industry",
-    "Location",
+    "LocationDB",
+    "PhoneNumber",
 ]

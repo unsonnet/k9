@@ -1,5 +1,5 @@
 from collections.abc import Iterable, Mapping
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 import boto3
 from botocore.config import Config
@@ -93,6 +93,15 @@ class StorageProvider(BaseProvider):
     @apimethod
     def url(self, key: str) -> S3Url:
         return S3Url(f"s3://{self._s3.name}/{quote(key, safe='/')}")
+
+    @apimethod
+    def sign(self, url: S3Url) -> HttpUrl:
+        parts = urlsplit(url)
+        bucket, key = parts.netloc, unquote(parts.path[1:])
+        if bucket != self._s3.name:
+            raise ValueError("S3 URL belongs to a different bucket")
+        region = self._s3.meta.client.meta.region_name
+        return HttpUrl(f"https://{bucket}.s3.{region}.amazonaws.com/{key}")
 
     @apimethod
     def read(self, key: str) -> StorageObject:

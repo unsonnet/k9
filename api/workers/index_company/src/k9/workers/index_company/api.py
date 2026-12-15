@@ -1,4 +1,4 @@
-from k9.types.company import Company, Location
+from k9.types.company import CompanyDB, LocationDB
 from k9.types.errors import DomainNotFound
 
 from . import app
@@ -10,7 +10,7 @@ app.grant(*provider.permissions)
 
 @app.insert("companies")
 @app.modify("companies")
-def index_company(key: str, new: Company) -> None:
+def index_company(key: str, new: CompanyDB) -> None:
     provider.index(
         key,
         id=new.id,
@@ -23,7 +23,7 @@ def index_company(key: str, new: Company) -> None:
 
 @app.insert("companies/locations")
 @app.modify("companies/locations")
-def index_location(key: str, new: Location) -> None:
+def index_location(key: str, new: LocationDB) -> None:
     provider.index(
         key,
         id=new.id,

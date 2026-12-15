@@ -98,12 +98,12 @@ class DynamoDBResolver:
         def wrapper(new: dict, old: dict) -> T:
             kwargs = {}
             if is_set(keyT):
-                kwargs["key"] = (new or old)["key"]["key"]
+                kwargs["key"] = (new or old)["$index"]["key"]
             if is_set(newT):
-                new.pop("key")
+                new.pop("$index")
                 kwargs["new"] = newT.model_validate(new)
             if is_set(oldT):
-                old.pop("key")
+                old.pop("$index")
                 kwargs["old"] = oldT.model_validate(old)
             return func(**kwargs)
 
@@ -116,7 +116,7 @@ class DynamoDBResolver:
         assert event is not None and payload is not None
         try:
             method = event.name
-            rule = (payload.new_image or payload.old_image)["key"]["type"]
+            rule = (payload.new_image or payload.old_image)["$index"]["type"]
             handler = self._handlers[method, rule]
         except Exception as exc:
             info = (type(exc), exc, exc.__traceback__)

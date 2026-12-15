@@ -7,7 +7,7 @@ from k9.providers.config import settings
 from k9.providers.database import DatabaseProvider
 from k9.providers.storage import StorageProvider
 from k9.types.common import ResourceID
-from k9.types.company import Company
+from k9.types.company import CompanyDB
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
@@ -55,7 +55,7 @@ class SyncCompanyProvider(BaseProvider):
         self._mem.delete(key)
         self._db.update_item(
             f"companies/{id}",
-            Company.partial(
+            CompanyDB.partial(
                 logo=self._mem.url(target),
             ),
         )

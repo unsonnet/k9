@@ -1,32 +1,48 @@
-from decimal import Decimal
-from typing import TYPE_CHECKING, Literal, Self
+from typing import TYPE_CHECKING, Self
 
 from k9.types.base import Partial, ResourceModel
-from k9.types.common import ResourceID, S3Url, SubresourceID, missing
-from pydantic import BaseModel, HttpUrl
+from k9.types.common import DateID, ResourceID, S3Url, SubresourceID, missing
+from pydantic import HttpUrl
+
+from .types import Address, Coordinates, EmailStr, Industry, PhoneNumber
 
 __all__ = [
-    "Address",
-    "Company",
-    "Coordinates",
-    "Industry",
-    "Location",
+    "CompanyDB",
+    "EmployeeDB",
+    "LocationDB",
 ]
 
 
-class Address(BaseModel, frozen=True):
-    street: str
-    city: str
-    state: str
-    zip: str
+class EmployeeDB(ResourceModel, frozen=True):
+    id: ResourceID
+    date: DateID
+    scope: ResourceID | None
+    name: str
+    title: str | None
+    picture: S3Url
+    email: EmailStr | None
+    phone: PhoneNumber | None
+
+    # BEGIN GENERATED PARTIAL SIGNATURE
+    if TYPE_CHECKING:
+
+        @classmethod
+        def partial(
+            cls,
+            *,
+            id: ResourceID | missing = ...,
+            date: DateID | missing = ...,
+            scope: ResourceID | None | missing = ...,
+            name: str | missing = ...,
+            title: str | None | missing = ...,
+            picture: S3Url | missing = ...,
+            email: EmailStr | None | missing = ...,
+            phone: PhoneNumber | None | missing = ...,
+        ) -> Partial[Self]: ...
+    # END GENERATED PARTIAL SIGNATURE
 
 
-class Coordinates(BaseModel, frozen=True):
-    lat: Decimal
-    lng: Decimal
-
-
-class Location(ResourceModel, frozen=True):
+class LocationDB(ResourceModel, frozen=True):
     id: SubresourceID
     scope: ResourceID | None
     address: Address
@@ -47,10 +63,7 @@ class Location(ResourceModel, frozen=True):
     # END GENERATED PARTIAL SIGNATURE
 
 
-type Industry = Literal["insurance", "manufacturing", "retail"]
-
-
-class Company(ResourceModel, frozen=True):
+class CompanyDB(ResourceModel, frozen=True):
     id: ResourceID
     scope: ResourceID | None
     type: Industry

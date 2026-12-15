@@ -8,6 +8,9 @@ from k9.types.common import Name, Password, UserID
 
 __all__ = [
     "AuthProvider",
+    "Challenge",
+    "MFA",
+    "Tokens",
 ]
 
 

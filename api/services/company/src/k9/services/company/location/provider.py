@@ -4,12 +4,23 @@ from k9.providers.base import BaseProvider, GrantSpec, apimethod
 from k9.providers.config import settings
 from k9.providers.database import DatabaseProvider
 from k9.providers.location import LocationProvider as GeoProvider
+from k9.types.base import Page
 from k9.types.common import ResourceID, SubresourceID, missing
-from k9.types.company import Address, Coordinates, Location
+from k9.types.company import Address, Coordinates, LocationDB
+from pydantic import BaseModel
 
 __all__ = [
+    "Location",
     "LocationProvider",
+    "Page",
 ]
+
+
+class Location(BaseModel, frozen=True):
+    id: SubresourceID
+    scope: ResourceID | None
+    address: Address
+    geo: Coordinates
 
 
 class LocationProvider(BaseProvider):
@@ -41,6 +52,26 @@ class LocationProvider(BaseProvider):
     # ──── Public Methods ────
 
     @apimethod
+    def list_locations(
+        self,
+        *,
+        id: ResourceID,
+    ) -> Page[Location]:
+        items = self._db.list_items(f"companies/{id}/locations", LocationDB)
+        return Page(
+            items=[
+                Location(
+                    id=item.id,
+                    scope=item.scope,
+                    address=item.address,
+                    geo=item.geo,
+                )
+                for item in items
+            ],
+            cursor=None,
+        )
+
+    @apimethod
     def create_location(
         self,
         *,
@@ -55,7 +86,7 @@ class LocationProvider(BaseProvider):
         lat, lng = self._geo.geocode(street, city, state, zip)
         self._db.create_item(
             f"companies/{id}/locations/{sid}",
-            Location(
+            LocationDB(
                 id=sid,
                 scope=scope,
                 address=Address(
@@ -79,9 +110,12 @@ class LocationProvider(BaseProvider):
         id: ResourceID,
         sid: SubresourceID,
     ) -> Location:
-        return self._db.read_item(
-            f"companies/{id}/locations/{sid}",
-            Location,
+        item = self._db.read_item(f"companies/{id}/locations/{sid}", LocationDB)
+        return Location(
+            id=item.id,
+            scope=item.scope,
+            address=item.address,
+            geo=item.geo,
         )
 
     @apimethod
@@ -94,7 +128,7 @@ class LocationProvider(BaseProvider):
     ) -> Location:
         self._db.update_item(
             f"companies/{id}/locations/{sid}",
-            Location.partial(
+            LocationDB.partial(
                 scope=scope,
             ),
         )

@@ -1,12 +1,11 @@
 from collections.abc import Iterable
-from itertools import batched
-from typing import Any, overload
+from typing import overload
 
 from k9.providers.base import BaseProvider, GrantSpec, apimethod
 from k9.types.base import Partial, ResourceModel
 
 from .batch import DatabaseBatchProvider
-from .types import DatabaseTypes, Node
+from .types import DatabaseTypes
 
 __all__ = [
     "DatabaseProvider",
@@ -36,7 +35,11 @@ class DatabaseProvider(BaseProvider):
 
     @apimethod
     def create_item(
-        self, key: str, model: ResourceModel | None = None, /, **attrs: DatabaseTypes
+        self,
+        key: str,
+        model: ResourceModel | None = None,
+        /,
+        **attrs: DatabaseTypes,
     ) -> None:
         with self.batch() as tx:
             tx.create_item(key, model, **attrs)
@@ -44,33 +47,33 @@ class DatabaseProvider(BaseProvider):
 
     @overload
     def read_item(self, key: str, /) -> dict[str, DatabaseTypes]: ...
-
     @overload
     def read_item[T: ResourceModel](self, key: str, model: type[T], /) -> T: ...
-
     @apimethod
-    def read_item(
-        self,
-        key: str,
-        model: type[ResourceModel] | None = None,
-        /,
-    ) -> dict[str, DatabaseTypes] | ResourceModel:
-        root = Node()
-        skip = (key.count("/") + 1) // 2
-        for item in self._db.query_item(key):
-            node = root
-            subkey = str(item["key"]["key"])  # type: ignore
-            for part in list(batched(subkey.split("/"), 2))[skip:]:
-                node = node.subitems.setdefault(part, Node())  # type: ignore
-            node.item = item
-        item = root.serialize()
-        return model.model_validate(item) if model is not None else item
+    def read_item[T: ResourceModel](
+        self, key: str, model: type[T] | None = None, /
+    ) -> dict[str, DatabaseTypes] | T:
+        raw = self._db.read_item(key)
+        return model.model_validate(raw) if model else raw
+
+    @overload
+    def list_items(self, key: str, /) -> Iterable[dict[str, DatabaseTypes]]: ...
+    @overload
+    def list_items[T: ResourceModel](
+        self, key: str, model: type[T], /
+    ) -> Iterable[T]: ...
+    @apimethod
+    def list_items[T: ResourceModel](
+        self, key: str, model: type[T] | None = None, /
+    ) -> Iterable[dict[str, DatabaseTypes]] | Iterable[T]:
+        raw = self._db.list_items(key, exact=True)
+        return map(lambda i: model.model_validate(i), raw) if model else raw
 
     @apimethod
     def update_item(
         self,
         key: str,
-        model: ResourceModel | Partial[Any] | None = None,
+        model: ResourceModel | Partial | None = None,
         /,
         **attrs: DatabaseTypes,
     ) -> None:

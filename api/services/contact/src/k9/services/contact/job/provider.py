@@ -5,11 +5,27 @@ from k9.providers.config import settings
 from k9.providers.database import DatabaseProvider
 from k9.types.common import DateID, ResourceID, missing
 from k9.types.common.config import is_set
-from k9.types.contact import EmailStr, Job, PhoneNumber
+from k9.types.company import CompanyDB
+from k9.types.contact import EmailStr, JobDB, PhoneNumber
+from pydantic import BaseModel
 
 __all__ = [
     "JobProvider",
 ]
+
+
+class Company(BaseModel, frozen=True):
+    id: ResourceID
+    name: str | None
+
+
+class Job(BaseModel, frozen=True):
+    id: DateID
+    scope: ResourceID | None
+    company: Company | None
+    title: str | None
+    email: EmailStr | None
+    phone: PhoneNumber | None
 
 
 class JobProvider(BaseProvider):
@@ -51,7 +67,7 @@ class JobProvider(BaseProvider):
                 tx.check_item(f"companies/{company}")
             tx.create_item(
                 f"contacts/{id}/jobs/{date}",
-                Job(
+                JobDB(
                     id=date,
                     scope=scope,
                     company=company,
@@ -69,7 +85,19 @@ class JobProvider(BaseProvider):
         id: ResourceID,
         date: DateID,
     ) -> Job:
-        return self._db.read_item(f"contacts/{id}/jobs/{date}", Job)
+        item = self._db.read_item(f"contacts/{id}/jobs/{date}", JobDB)
+        company = None
+        if item.company is not None:
+            subitem = self._db.read_item(f"companies/{item.company}", CompanyDB)
+            company = Company(id=subitem.id, name=subitem.name)
+        return Job(
+            id=item.id,
+            scope=item.scope,
+            company=company,
+            title=item.title,
+            email=item.email,
+            phone=item.phone,
+        )
 
     @apimethod
     def update_job(
@@ -88,7 +116,7 @@ class JobProvider(BaseProvider):
                 tx.check_item(f"companies/{company}")
             tx.update_item(
                 f"contacts/{id}/jobs/{date}",
-                Job.partial(
+                JobDB.partial(
                     scope=scope,
                     company=company,
                     title=title,

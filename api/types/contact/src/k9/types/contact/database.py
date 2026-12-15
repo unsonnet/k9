@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Literal, Self
+from typing import TYPE_CHECKING, Self
 
 from k9.types.base import Partial, ResourceModel
 from k9.types.common import DateID, ResourceID, S3Url, missing
@@ -6,19 +6,18 @@ from pydantic import EmailStr
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 __all__ = [
-    "Contact",
+    "ContactDB",
     "EmailStr",
-    "Industry",
-    "Job",
+    "JobDB",
     "PhoneNumber",
 ]
 
 
-class Job(ResourceModel, frozen=True):
+class JobDB(ResourceModel, frozen=True):
     id: DateID
     scope: ResourceID | None
     company: ResourceID | None
-    title: str
+    title: str | None
     email: EmailStr | None
     phone: PhoneNumber | None
 
@@ -32,20 +31,16 @@ class Job(ResourceModel, frozen=True):
             id: DateID | missing = ...,
             scope: ResourceID | None | missing = ...,
             company: ResourceID | None | missing = ...,
-            title: str | missing = ...,
+            title: str | None | missing = ...,
             email: EmailStr | None | missing = ...,
             phone: PhoneNumber | None | missing = ...,
         ) -> Partial[Self]: ...
     # END GENERATED PARTIAL SIGNATURE
 
 
-type Industry = Literal["insurance", "manufacturing", "retail"]
-
-
-class Contact(ResourceModel, frozen=True):
+class ContactDB(ResourceModel, frozen=True):
     id: ResourceID
     scope: ResourceID | None
-    type: Industry
     name: str
     picture: S3Url
     email: EmailStr | None
@@ -60,7 +55,6 @@ class Contact(ResourceModel, frozen=True):
             *,
             id: ResourceID | missing = ...,
             scope: ResourceID | None | missing = ...,
-            type: Industry | missing = ...,
             name: str | missing = ...,
             picture: S3Url | missing = ...,
             email: EmailStr | None | missing = ...,

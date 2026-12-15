@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from k9.resolvers.http.requests import Body, Path
+from k9.providers.storage import HttpUrl
+from k9.resolvers.http.requests import Body, ImageFormat, Path
 from k9.types.common import ResourceID, missing
+from k9.types.company import Industry
 from pydantic import BaseModel, Field
-
-from .provider import HttpUrl, ImageFormat, Industry
 
 __all__ = [
     "Create",

@@ -5,8 +5,13 @@ from pydantic import BaseModel, Field
 __all__ = [
     "Create",
     "Delete",
+    "List",
     "Update",
 ]
+
+
+class List(BaseModel, frozen=True):
+    id: Path[ResourceID]
 
 
 class Create(BaseModel, frozen=True):

@@ -97,18 +97,18 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
         if self._txs.get(key):
             raise DomainInvariantViolation
         attrs |= model.model_dump_dynamodb() if model else {}
-        pk, sk = self._index(key)
+        pk, sk = self._expand(key)
         self._txs[key] = {
             "Put": {
                 "TableName": self._db.name,
-                "Item": dict(
-                    pk=pk,
-                    sk=sk,
-                    key=self._expand(key),
-                    **attrs,
-                    created_at=now().isoformat(),
-                    updated_at=None,
-                ),
+                "Item": {
+                    "pk": pk,
+                    "sk": sk,
+                    "$index": self._index(key),
+                    "$created_at": now().isoformat(),
+                    "$updated_at": None,
+                }
+                | attrs,
                 "ConditionExpression": "attribute_not_exists(pk) AND attribute_not_exists(sk)",
             }
         }
@@ -116,18 +116,33 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
         return None
 
     @apimethod
-    def query_item(self, key: str, /) -> Iterable[dict[str, DatabaseTypes]]:
-        pk, sk = self._index(key)
-        expr = Key("pk").eq(pk) & Key("sk").begins_with(sk)
+    def read_item(self, key: str, /) -> dict[str, DatabaseTypes]:
+        pk, sk = self._expand(key)
+        resp = self._db.get_item(Key={"pk": pk, "sk": sk}, ConsistentRead=True)
+        return resp.get("Item", {})
+
+    @apimethod
+    def list_items(
+        self,
+        key: str,
+        /,
+        exact: bool = False,
+    ) -> Iterable[dict[str, DatabaseTypes]]:
+        def filtered(r) -> Iterable[dict[str, DatabaseTypes]]:
+            t = "/".join(key.split("/")[::2])
+            return filter(lambda i: i["$index"]["type"] == t, r) if exact else r  # type: ignore
+
+        pk, sk = self._expand(f"{key}/*")
+        expr = Key("pk").eq(pk) & Key("sk").begins_with(sk.removesuffix("#*"))
         resp = self._db.query(KeyConditionExpression=expr, ConsistentRead=True)
-        yield from resp["Items"]
+        yield from filtered(resp["Items"])
         while cursor := resp.get("LastEvaluatedKey"):
             resp = self._db.query(
                 KeyConditionExpression=expr,
                 ConsistentRead=True,
                 ExclusiveStartKey=cursor,
             )
-            yield from resp["Items"]
+            yield from filtered(resp["Items"])
 
     @apimethod
     def update_item(
@@ -140,7 +155,7 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
         if self._txs.get(key):
             raise DomainInvariantViolation
         attrs |= model.model_dump_dynamodb() if model else {}
-        pk, sk = self._index(key)
+        pk, sk = self._expand(key)
         attrs["updated_at"] = now().isoformat()
         names = {f"#n{i}": n for i, n in enumerate(attrs.keys())}
         values = {f":v{i}": v for i, v in enumerate(attrs.values())}
@@ -159,8 +174,8 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
 
     @apimethod
     def delete_item(self, key: str, /) -> None:
-        for item in self.query_item(key):
-            subkey = str(item["key"]["key"])  # type: ignore
+        for item in self.list_items(key):
+            subkey = str(item["$index"]["key"])  # type: ignore
             if self._txs.get(subkey):
                 raise DomainInvariantViolation
             self._txs[subkey] = {
@@ -174,7 +189,7 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
     # ──── Private Methods ────
 
     def _exists(self, key: str) -> TransactWriteItemTypeDef:
-        pk, sk = self._index(key)
+        pk, sk = self._expand(key)
         return {
             "ConditionCheck": {
                 "TableName": self._db.name,
@@ -186,12 +201,12 @@ class DatabaseBatchProvider(AbstractContextManager, BaseProvider):
         }
 
     @staticmethod
-    def _index(key: str) -> tuple[str, str]:
+    def _expand(key: str) -> tuple[str, str]:
         path = [f"{t}#{i}" for t, i in batched(key.split("/"), 2)]
         return path[0], ";".join(path)
 
     @staticmethod
-    def _expand(key: str) -> dict[str, str]:
+    def _index(key: str) -> dict[str, str]:
         path = key.split("/")
         return {"key": key, "type": "/".join(path[::2]), "id": "/".join(path[1::2])}
 

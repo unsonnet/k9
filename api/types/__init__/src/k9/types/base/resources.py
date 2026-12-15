@@ -35,7 +35,7 @@ def _database_value(value: Any) -> TableAttributeValueTypeDef:
 
 
 @cache
-def _partial_model[T: BaseModel](model: type[T]) -> type[T]:
+def _partial_model[T: ResourceModel](model: type[T]) -> type[T]:
     fields: dict[str, Any] = {}
     for name, original in model.model_fields.items():
         field = copy(original)
@@ -50,7 +50,7 @@ def _partial_model[T: BaseModel](model: type[T]) -> type[T]:
     )
 
 
-class Partial[T: BaseModel]:
+class Partial[T: ResourceModel]:
     def __init__(self, value: T) -> None:
         self._value = value
 

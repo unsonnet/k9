@@ -7,11 +7,23 @@ from k9.providers.database import DatabaseProvider
 from k9.providers.storage import HttpUrl, StorageProvider, UploadForm
 from k9.resolvers.http.requests import ImageFormat
 from k9.types.common import ResourceID, S3Url, missing
-from k9.types.company import Company, Industry
+from k9.types.company import CompanyDB, Industry
+from pydantic import BaseModel
 
 __all__ = [
+    "Company",
     "CompanyProvider",
+    "UploadForm",
 ]
+
+
+class Company(BaseModel, frozen=True):
+    id: ResourceID
+    scope: ResourceID | None
+    type: Industry
+    name: str
+    logo: HttpUrl
+    website: HttpUrl | None
 
 
 class CompanyProvider(BaseProvider):
@@ -56,7 +68,7 @@ class CompanyProvider(BaseProvider):
     ) -> Company:
         self._db.create_item(
             f"companies/{id}",
-            Company(
+            CompanyDB(
                 id=id,
                 scope=scope,
                 type=type,
@@ -73,9 +85,14 @@ class CompanyProvider(BaseProvider):
         *,
         id: ResourceID,
     ) -> Company:
-        return self._db.read_item(
-            f"companies/{id}",
-            Company,
+        item = self._db.read_item(f"companies/{id}", CompanyDB)
+        return Company(
+            id=item.id,
+            scope=item.scope,
+            type=item.type,
+            name=item.name,
+            logo=self._mem.sign(item.logo),
+            website=item.website,
         )
 
     @apimethod
@@ -91,7 +108,7 @@ class CompanyProvider(BaseProvider):
     ) -> Company:
         self._db.update_item(
             f"companies/{id}",
-            Company.partial(
+            CompanyDB.partial(
                 scope=scope,
                 type=type,
                 name=name,

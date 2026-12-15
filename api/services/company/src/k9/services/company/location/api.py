@@ -9,11 +9,37 @@ from k9.types.errors import (
 )
 
 from .. import app
-from .http import Create, Delete, Update
-from .provider import Location, LocationProvider
+from .http import Create, Delete, List, Update
+from .provider import Location, LocationProvider, Page
 
 provider = LocationProvider()
 app.grant(*provider.permissions)
+
+
+@app.get(
+    "/companies/<id>/locations",
+    summary="List company locations",
+    tags=["company", "location"],
+    responses={
+        200: "Company locations found",
+        401: "Authentication required",
+        429: "Too many requests",
+    },
+)
+def list(
+    caller: Caller,
+    request: List,
+) -> OK[Page[Location]] | Unauthorized | TooManyRequests:
+    try:
+        caller.require_admin()
+        page = provider.list_locations(
+            id=request.id,
+        )
+        return OK(page)
+    except DomainUnauthorized as exc:
+        return Unauthorized(cause=exc)
+    except DomainRateLimited as exc:
+        return TooManyRequests(cause=exc)
 
 
 @app.post(

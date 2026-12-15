@@ -1,6 +1,6 @@
 [project]
 name = "workers-index-company"
-version = "1.0.1"
+version = "1.0.1.1"
 description = "Index company worker"
 requires-python = ">=3.12"
 dependencies = [

@@ -1,9 +1,8 @@
-from .dynamodb import Contact, EmailStr, Industry, Job, PhoneNumber
+from .database import ContactDB, EmailStr, JobDB, PhoneNumber
 
 __all__ = [
-    "Contact",
+    "ContactDB",
     "EmailStr",
-    "Industry",
-    "Job",
+    "JobDB",
     "PhoneNumber",
 ]

@@ -36,7 +36,6 @@ def create(
         contact = provider.create_contact(
             id=ResourceID.random(),
             scope=request.scope,
-            type=request.type,
             name=request.name,
             email=request.email,
             phone=request.phone,
@@ -99,7 +98,6 @@ def update(
         contact = provider.update_contact(
             id=request.id,
             scope=request.scope,
-            type=request.type,
             name=request.name,
             picture=request.picture,
             email=request.email,

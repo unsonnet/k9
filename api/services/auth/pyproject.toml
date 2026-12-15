@@ -1,6 +1,6 @@
 [project]
 name = "services-auth"
-version = "1.0.1"
+version = "1.0.1.1"
 description = "Auth API endpoints"
 requires-python = ">=3.12"
 dependencies = [
